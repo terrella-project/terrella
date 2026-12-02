@@ -3,7 +3,7 @@
 > **Status: in progress.** neptune (the 4× MI100 AMD/ROCm inference rig) is up and the gateway
 > has its first pinned route to it, but its GPUs are out of the machine until ducted airflow is
 > built, so it serves on the CPU only. Where it stands is in
-> [machines.md](../../deploy/earth/machines.md#neptune-second-serving-node). Multi-node is
+> [machines.md](../../deploy/earth/machines.md#neptune-the-stacks-home). Multi-node is
 > still M7 by [ADR-0005](../adr/ADR-0005-multi-node-interfaces-no-a2a.md); the intended role
 > and the pre-M7 static-routing carve-out are recorded in
 > [ADR-0010](../adr/ADR-0010-neptune-future-primary-node.md). The checklist below was written
@@ -87,7 +87,7 @@
 - Smoke test, then record a per-model tok/s **benchmark baseline** — it feeds the primacy
   decision (ADR-0010) and later benchmark-informed routing (M5).
   **A first baseline exists (2026-08-19)**, from two cards capped at 200 W each; it is in
-  [machines.md](../../deploy/earth/machines.md#neptune-second-serving-node). The full one
+  [machines.md](../../deploy/earth/machines.md#neptune-the-stacks-home). The full one
   waits for all four cards at full power.
 
 ## Docs to update at bring-up

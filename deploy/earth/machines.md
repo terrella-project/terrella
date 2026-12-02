@@ -1,9 +1,11 @@
 # Machines
 
-The machines in the reference deployment. **earth** is the always-on primary; **jupiter**
-(laptop), **mercury** (Mac mini), and **luna** (iPhone) are thin clients used away from the
-desk. **neptune** (a dedicated AI rig) is up without its GPUs and serves one small model — see
-[neptune](#neptune-second-serving-node).
+The machines in the reference deployment. **neptune** (a dedicated AI rig, always on) is the
+stack's home since 2026-12-02: the gateway, the ledger, the chat page and the dashboards run
+there. It is still without its GPUs and serves one small model itself — see
+[neptune](#neptune-the-stacks-home). **earth** is the primary workstation and serves the
+local models; **jupiter** (laptop), **mercury** (Mac mini), and **luna** (iPhone) are thin
+clients used away from the desk.
 
 ## earth (primary workstation)
 
@@ -18,14 +20,18 @@ desk. **neptune** (a dedicated AI rig) is up without its GPUs and serves one sma
   - GPU: NVIDIA GeForce RTX 5080 (16 GB VRAM, Blackwell — open kernel modules required),
     driver 595.80 via rpmfusion akmod-nvidia; Intel UHD Graphics 770 (iGPU)
   - Networking: Intel Wi-Fi 6E AX211 160MHz (`wlo1`)
-- **Stack:** rootless podman quadlets under the login user
-  ([stack/quadlet/](../../stack/quadlet/)) — Open WebUI, LiteLLM, Postgres, Prometheus,
-  Grafana, exporters, github-mcp on the named `terrella` network, every port on
-  `127.0.0.1` only; **ollama** runs on the host as a systemd user service
-  (`0.0.0.0:11434`, firewalled from the LAN). `systemctl --user stop
-  terrella-inference.target` is the gaming toggle. No WSL, no dev/services distro split —
-  the repo is cloned at `~/src/terrella` and developed in place.
-- **Role:** all heavy local model work runs here. Always-on. Other machines reach back to earth via Tailscale when away.
+- **Stack:** **ollama** runs on the host as a systemd user service (`0.0.0.0:11434`,
+  firewalled from the LAN), and that is all of the stack earth runs since 2026-12-02: its
+  install has the role `serving` (`TERRELLA_ROLE=serving` in its `stack/.env`;
+  [stack/quadlet/](../../stack/quadlet/README.md#one-tree-several-machines)). Until then the
+  whole stack ran here as rootless podman quadlets; its volumes and rendered files are kept
+  as the way back ([neptune-stack-move.md](../../docs/runbooks/neptune-stack-move.md)).
+  `systemctl --user stop terrella-inference.target` is the gaming toggle, and no longer takes
+  the gateway down with it. No WSL, no dev/services distro split — the repo is cloned at
+  `~/src/terrella` and developed in place.
+- **Role:** all heavy local model work runs here: the gateway on neptune reaches earth's
+  ollama over the tailnet. earth sleeps and boots into Windows; while it is away the `local/`
+  roles are away and everything else is served.
 - **Installed:** see [tools.md](../../docs/reference/tools.md).
 
 ### Verify the stack from earth
@@ -71,7 +77,7 @@ Expected: list of models from [local-models.md](../../docs/reference/local-model
   (add-to-home-screen) for chat, using local models and the cost-ledgered gateway. No local
   models.
 
-## neptune (second serving node)
+## neptune (the stack's home)
 
 - **Status:** up since 2026-11-27, **without its GPUs**. The four MI100s are passively cooled
   server cards, and in an open tower case three of them reached 98–105 °C junction at idle
@@ -95,12 +101,14 @@ Expected: list of models from [local-models.md](../../docs/reference/local-model
   A thermal watchdog stops ollama at 92 °C junction and powers the machine off at 100 °C. Its
   provisioning is not in this repo yet.
 - **In the gateway:** one pinned name, `neptune/llama3.2:3b`: a 3B model on the CPU, about
-  12 tokens/s. It proves the route from the gateway on earth to a second node. No `local/`
-  group points at neptune yet.
-- **As the stack's home:** the tree installs there as it does on earth
-  (`stack/quadlet/hosts/neptune/`: no user unit for ollama, an exporter for earth's ollama).
-  Until the move is made, the gateway, the ledger, the chat page and the dashboards are on
-  earth. The move, its rehearsal and the way back are in
+  12 tokens/s, reached through the host gateway now that the gateway lives beside it. No
+  `local/` group points at neptune yet.
+- **As the stack's home (since 2026-12-02):** the gateway, the ledger, the chat page and the
+  dashboards run here as the login user's rootless quadlets, installed from the same tree as
+  earth's with the role `home` (`stack/quadlet/hosts/neptune/`: no user unit for ollama, an
+  exporter for earth's ollama). Every port is on `127.0.0.1`, and `tailscale serve` hands
+  4000 (the gateway), 3000 (Grafana) and 8080 (the chat page) to the tailnet. How the move
+  went, and the way back, are in
   [neptune-stack-move.md](../../docs/runbooks/neptune-stack-move.md).
 - **First GPU baseline (2026-08-19):** `llama3.3:70b` (q4) across two MI100s capped at 200 W
   each, 8k context: 14.5 tokens/s decode and 683 tokens/s prompt processing, junction
@@ -120,9 +128,9 @@ When working from jupiter, mercury, or luna, two options:
 
 GitHub Copilot, Claude Code, Anthropic API, Gemini API all work over the public internet. No setup needed beyond logging in. **Use this when off-network or when local models aren't worth the latency over Tailscale.**
 
-### Option 2 — Tailscale back to earth
+### Option 2 — Tailscale back to the stack
 
-Reuse the local models and the LiteLLM proxy on earth so spend on paid services doesn't increase when working away from the desk.
+Reuse the local models on earth and the LiteLLM proxy on neptune so spend on paid services doesn't increase when working away from the desk.
 
 **One-time setup:**
 
@@ -132,25 +140,26 @@ Reuse the local models and the LiteLLM proxy on earth so spend on paid services 
 tailscale up --ssh
 ```
 
-**On earth** (so the tailnet sees LiteLLM, whose published port binds loopback):
+**On neptune, the stack's home** (so the tailnet sees LiteLLM, whose published port binds
+loopback):
 
 ```bash
 tailscale serve --bg --tcp 4000  tcp://127.0.0.1:4000
 tailscale serve status
 ```
 
-ollama needs no serve entry: it listens on `0.0.0.0:11434`, and `tailscale0` is in the
+earth's ollama needs no serve entry: it listens on `0.0.0.0:11434`, and `tailscale0` is in the
 `trusted` firewalld zone, so the tailnet reaches it directly. A serve entry for 11434 takes
 the port whenever ollama stops, and ollama then cannot start again (#134).
 
-**From jupiter / mercury** — point clients at earth's MagicDNS name:
+**From jupiter / mercury** — point clients at the machines' MagicDNS names:
 
 ```bash
-# ollama
+# ollama, on earth
 export OLLAMA_HOST=http://earth:11434
 
-# LiteLLM (use the same hostname as earth advertises on tailnet)
-export OPENAI_BASE_URL=http://earth:4000
+# LiteLLM, on neptune (the full MagicDNS name where the bare one resolves to something else)
+export OPENAI_BASE_URL=http://neptune:4000
 export OPENAI_API_KEY=<virtual-key-for-this-machine>
 ```
 

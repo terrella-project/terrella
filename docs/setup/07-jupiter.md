@@ -105,7 +105,7 @@ Add to `~/.bashrc` in WSL so these persist across sessions:
 export OLLAMA_HOST=http://earth-ai:11434
 
 # Reach earth's LiteLLM proxy over Tailscale (preferred — calls show up in Grafana)
-export OPENAI_BASE_URL=http://earth-ai:4000
+export OPENAI_BASE_URL=http://neptune:4000
 export OPENAI_API_KEY=<my-virtual-key-from-litellm-config.yaml>
 ```
 
@@ -119,10 +119,10 @@ Get your LiteLLM virtual key from [`stack/observability/litellm/config.yaml`](..
 
 ```bash
 curl -s http://earth-ai:11434/api/tags | jq '.models[].name'
-curl -s http://earth-ai:4000/health/liveness
+curl -s http://neptune:4000/health/liveness
 ```
 
-Both should return without error. If they hang, check that earth's Tailscale node is online (`tailscale status`) and that earth-ai's Tailscale serve is configured (see [cross-machine-access.md](../operations/cross-machine-access.md#step-3--on-earth-expose-ollama-and-litellm-to-the-tailnet)).
+Both should return without error. If they hang, check that both machines' Tailscale nodes are online (`tailscale status`) and that `tailscale serve` is configured on neptune, the stack's home (see [cross-machine-access.md](../operations/cross-machine-access.md#step-3--expose-litellm-and-ollama-to-the-tailnet)).
 
 ## 7.6 Install VS Code + Remote WSL
 
@@ -156,9 +156,9 @@ OpenCode is configured via `opencode.json` in each workspace root. It can route 
 
 Install **Continue** from the VS Code marketplace, then configure it to use earth's LiteLLM as the model gateway.
 
-**Get a virtual API key** from earth's LiteLLM admin UI:
+**Get a virtual API key** from the LiteLLM admin UI, on the stack's home (neptune):
 
-- Open <http://earth:4000/ui> (sign in with `LITELLM_MASTER_KEY` from earth's `stack/.env`)
+- Open <http://neptune:4000/ui> (sign in with `LITELLM_MASTER_KEY` from the home's `stack/.env`)
 - Virtual Keys → Create Key (name: `jupiter-continue`)
 - Copy the `sk-…` key
 
@@ -173,7 +173,7 @@ schema: v1
 
 defaults: &defaults
   provider: openai
-  apiBase: http://earth:4000/v1
+  apiBase: http://neptune:4000/v1
   apiKey: sk-…
 
 chat_roles: &chat_roles
@@ -225,7 +225,7 @@ Optional flags:
 | WSL is Ubuntu 24.04 | `lsb_release -d` | `Ubuntu 24.04` |
 | Tailscale connected | `tailscale status` | earth-ai listed, `online` |
 | earth ollama reachable | `curl -s http://earth-ai:11434/api/tags \| jq '.models[].name'` | list of model names |
-| earth LiteLLM reachable | `curl -s http://earth-ai:4000/health/liveness` | `{"status":"OK"}` |
+| LiteLLM reachable (on neptune) | `curl -s http://neptune:4000/health/liveness` | `{"status":"OK"}` |
 | gh authenticated | `gh auth status` | logged in |
 | Claude Code installed | `claude --version` | version string |
 | OpenCode installed | `opencode --version` | version string |
