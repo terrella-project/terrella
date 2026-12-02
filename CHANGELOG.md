@@ -11,6 +11,33 @@ exempts chores — see [docs/project-management.md](docs/project-management.md))
 
 ### Added
 
+- **One tree that installs on earth or on neptune as the stack's home** (#143) — the first
+  step of moving the gateway, the ledger, the chat page and the dashboards to the machine
+  that is always on (ADR-0010, now accepted). The gateway config names each local model by
+  the machine that serves it (`http://earth:11434`, `http://neptune:11434`) where it said
+  `127.0.0.1`, which meant whichever machine the gateway happened to run on.
+  `stack/quadlet/install.sh` is told the machine (`--host`, default its host name) and turns
+  that machine's name into the host gateway, so on earth every rendered file and installed
+  unit is byte for byte what it was. It also takes a role: `home` is the whole stack,
+  `serving` is ollama and the targets only, with the containers stopped and their unit files
+  taken out, so a machine that has stopped being the home cannot bring a second gateway up;
+  `TERRELLA_ROLE=` in the machine's own `stack/.env` makes that last. A machine may carry a
+  profile, `stack/quadlet/hosts/<name>/`. neptune's says that ollama is a system service
+  there (no user unit), adds an ollama exporter for earth with a Prometheus config that
+  labels each machine's exporter by `node`, and bounds how long the gateway tries to reach a
+  machine that is away: with earth unreachable a request for one of its models was still
+  waiting after 200 seconds, and with the limit it fails in under a minute, while every
+  other model is served throughout in both cases. `OLLAMA_URL_<NAME>=` in a machine's
+  `stack/.env` gives another machine's address where its bare name is not enough: from
+  neptune, `earth` was answered by two resolvers and one was wrong. New
+  `install.sh --list-units` and `scripts/ci/verify-quadlets.sh --host`, and a CI step that
+  verifies each profile's set of units as systemd loads it there. New runbook
+  [neptune-stack-move.md](docs/runbooks/neptune-stack-move.md): the rehearsal (run on
+  neptune once, and corrected from it: a new home has no database for the chat page until it
+  is made), the cutover with the figures to compare, the way back. 49 tests run the installer as each machine in
+  each role against stand-ins. The legacy compose file reads the same gateway config: there
+  `earth` must resolve to the machine itself.
+
 - **CI matrix** (#23) — a new `CI` workflow runs on every PR and on `main`: ruff (lint and
   format) over every Python file in the repo, pytest on Python 3.12, 3.13, 3.14 and 3.15 (the
   CLI, `install.sh` and the eval tool's graders, which CI did not run before), shellcheck on

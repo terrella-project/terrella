@@ -1,0 +1,28 @@
+# terrella quadlet stack — a second ollama exporter, on the stack's home, for
+# earth's ollama. The stack watches every machine that serves models from the
+# one that is always on: when earth sleeps or games, this exporter reports
+# ollama_up 0 for it, and the gateway and the other models go on.
+#
+# Where earth's ollama is comes from install.sh (OLLAMA_URL_EARTH in the
+# machine's own stack/.env, or earth's name). Prometheus reaches the exporter
+# by its container name, so no port is published on the host.
+
+[Unit]
+Description=Terrella ollama exporter for earth
+PartOf=terrella.target
+
+[Container]
+ContainerName=terrella-ollama-exporter-earth
+Image=docker.io/library/python:3.12.13-slim
+Network=terrella.network
+Volume=%h/.config/terrella/exporters/ollama_exporter.py:/app/ollama_exporter.py:ro,Z
+EnvironmentFile=%h/.config/terrella/env.d/ollama-exporter-earth.env
+Environment=OLLAMA_EXPORTER_HOST=0.0.0.0
+Environment=OLLAMA_EXPORTER_PORT=11435
+Exec=python /app/ollama_exporter.py
+
+[Service]
+Restart=on-failure
+
+[Install]
+WantedBy=terrella.target

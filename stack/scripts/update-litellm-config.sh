@@ -13,6 +13,10 @@ cd "$(dirname "$0")/.."
 CONFIG="observability/litellm/config.yaml"
 HELPER="scripts/provider-models.py"
 MODELS_LIST="../provision/models.list"
+# The machine that serves the models in that list. The gateway config names
+# each local model by its machine, and stack/quadlet/install.sh turns the name
+# of the machine it runs on into the host gateway.
+CATALOG_NODE="earth"
 DRY_RUN=false
 target="all"
 
@@ -127,7 +131,7 @@ print_model_block() {
         printf '  - model_name: ollama/%s\n' "$model_name"
         printf '    litellm_params:\n'
         printf '      model: ollama/%s\n' "$model"
-        printf '      api_base: http://127.0.0.1:11434\n'
+        printf '      api_base: http://%s:11434\n' "$CATALOG_NODE"
     done <<< "$models"
     echo "  # <<< ollama catalog <<<"
 }

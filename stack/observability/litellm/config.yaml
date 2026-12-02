@@ -405,14 +405,14 @@ model_list:
     # cursor. /v1/completions takes `suffix` as a field.
     litellm_params:
       model: text-completion-openai/qwen2.5-coder:3b
-      api_base: http://127.0.0.1:11434/v1
+      api_base: http://earth:11434/v1
       api_key: ollama
 
   - model_name: local/general
     # Summaries, log triage, drafting.
     litellm_params:
       model: ollama_chat/nemotron-3.5-bolt:e4b
-      api_base: http://127.0.0.1:11434
+      api_base: http://earth:11434
       num_ctx: 16384
 
   - model_name: local/reason
@@ -421,7 +421,7 @@ model_list:
     # faster, and one model for both roles means fewer swaps on the card.
     litellm_params:
       model: ollama_chat/nemotron-3.5-bolt:e4b
-      api_base: http://127.0.0.1:11434
+      api_base: http://earth:11434
       num_ctx: 16384
 
   - model_name: local/code
@@ -431,7 +431,7 @@ model_list:
     # low/medium/high to ollama as think=false.
     litellm_params:
       model: ollama_chat/gemma4:12b
-      api_base: http://127.0.0.1:11434
+      api_base: http://earth:11434
       num_ctx: 16384
       reasoning_effort: none
 
@@ -440,7 +440,7 @@ model_list:
     # built with the old one: re-index after a change.
     litellm_params:
       model: ollama/embeddinggemma-2
-      api_base: http://127.0.0.1:11434
+      api_base: http://earth:11434
 
   # Every catalog model by its own name (ollama/<model> with ':' as '-'), for a
   # client that must pin one, such as a tool whose results depend on it. The
@@ -449,23 +449,23 @@ model_list:
   - model_name: ollama/embeddinggemma-2
     litellm_params:
       model: ollama/embeddinggemma-2
-      api_base: http://127.0.0.1:11434
+      api_base: http://earth:11434
   - model_name: ollama/gemma4-12b
     litellm_params:
       model: ollama/gemma4:12b
-      api_base: http://127.0.0.1:11434
+      api_base: http://earth:11434
   - model_name: ollama/nemotron-3.5-bolt-e4b
     litellm_params:
       model: ollama/nemotron-3.5-bolt:e4b
-      api_base: http://127.0.0.1:11434
+      api_base: http://earth:11434
   - model_name: ollama/qwen2.5-coder-14b
     litellm_params:
       model: ollama/qwen2.5-coder:14b
-      api_base: http://127.0.0.1:11434
+      api_base: http://earth:11434
   - model_name: ollama/qwen2.5-coder-3b
     litellm_params:
       model: ollama/qwen2.5-coder:3b
-      api_base: http://127.0.0.1:11434
+      api_base: http://earth:11434
   # <<< ollama catalog <<<
 
   # ── Local agent models: ollama's own Anthropic-format endpoint ──────────
@@ -480,7 +480,7 @@ model_list:
   - model_name: local/agent
     litellm_params:
       model: anthropic/ornith-1.5:9b-64k
-      api_base: http://127.0.0.1:11434
+      api_base: http://earth:11434
       api_key: ollama
 
   # ── neptune: the second serving node (ADR-0010, #99) ────────────────────

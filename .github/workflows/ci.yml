@@ -168,6 +168,13 @@ jobs:
         run: scripts/ci/verify-quadlets.sh --self-test
       - name: verify stack/quadlet
         run: scripts/ci/verify-quadlets.sh stack/quadlet
+      # A machine with a profile gets units of its own and leaves some of the
+      # stack's out: its set is verified as a whole, as it is installed there.
+      - name: verify each machine's own set
+        run: |
+          for profile in stack/quadlet/hosts/*/; do
+            scripts/ci/verify-quadlets.sh --host "$(basename "$profile")"
+          done
 
   ci:
     # The one check a ruleset requires. `always()` so it reports a failure

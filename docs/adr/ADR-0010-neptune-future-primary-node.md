@@ -1,6 +1,22 @@
-# ADR-0010 — Neptune as the future primary node (deferred)
+# ADR-0010 — Neptune as the primary node
 
-**Date:** 2026-07-19 · **Status:** Proposed (deferred — hardware in build)
+**Date:** 2026-07-19 · **Status:** Accepted (2026-12-02; proposed and deferred until the
+machine existed)
+
+> **Accepted, with two things done differently from the text below** (2026-12-02, #143).
+> neptune is up, without its GPUs for now, and the stack is made to install there.
+>
+> - **The secrets are copied, not encrypted first.** "Migration order" puts the encrypted
+>   store (#27) before the move so that env files are not carried by hand. The move is made
+>   first: the old home's `stack/.env` is copied across once, readable by its owner only,
+>   and #27 follows on the new home. The salt key travels in that file, so the ledger and
+>   the virtual keys survive as the ADR requires.
+> - **The roles do not span both machines yet.** "Routing / failover" has `local/*` groups
+>   weighted toward neptune. Without its GPUs neptune serves one small model on its CPU, so
+>   every `local/` role stays on earth and is away when earth is. The groups follow the cards.
+>
+> The topology, the static second backend, the naming and the order of the cutover stand as
+> written. The steps are in [neptune-stack-move.md](../runbooks/neptune-stack-move.md).
 
 ## Context
 

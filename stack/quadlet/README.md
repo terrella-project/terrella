@@ -20,7 +20,7 @@ makes the stack start at boot and survive logout.
 | `terrella-litellm-exporter` | `python:3.12.13-slim` | `127.0.0.1:11436` | terrella |
 | `terrella-ollama-exporter` | `python:3.12.13-slim` | `127.0.0.1:11435` | terrella |
 | `terrella-github-mcp` | `github-mcp-server:v1.5.0` | `127.0.0.1:8765` | terrella |
-| `ollama.service` (host binary, user unit — #12; memory ceiling 12G/16G, no swap — #138) | — | `0.0.0.0:11434` (firewalled, #10) | terrella-inference |
+| `ollama.service` (host binary, user unit — #12; memory ceiling 12G/16G, no swap — #138; not on a machine whose profile says ollama is a system service) | — | `0.0.0.0:11434` (firewalled, #10) | terrella-inference |
 
 Targets: `terrella.target` (whole stack, `WantedBy=default.target`) wants
 `terrella-inference.target` (the VRAM holders). Every member sets `PartOf=` so stops
@@ -36,18 +36,69 @@ Readiness: `terrella-postgres` carries the only hard health gate (`HealthCmd=pg_
 `install.sh` performs, by hand, exactly what the M1 renderer will do (ADR-0006):
 
 - **Rendered configs → `~/.config/terrella/`**: the LiteLLM `config.yaml` comes from the
-  legacy tree with one transform (`127.0.0.1:11434` → `host.containers.internal:11434`);
+  legacy tree, which names each local model by the machine that serves it; the name of the
+  machine the install runs on becomes the host gateway (`http://earth:11434` →
+  `http://host.containers.internal:11434` on earth; see
+  [One tree, several machines](#one-tree-several-machines));
   `prometheus.yml` and Grafana's `datasources.yml` are quadlet-specific copies under
   `config/` (container-DNS targets); Grafana dashboards and the exporter `.py` files copy
   unchanged. Units reference `%h/.config/terrella/...`, never the repo checkout.
 - **Secrets**: `stack/.env` splits into per-service `~/.config/terrella/env.d/*.env`
   (mode 600) consumed via `EnvironmentFile=` — no container sees another service's keys.
   Podman secrets + sops-age arrive at M2 (#27).
-- **Units**: per-file symlinks into `~/.config/containers/systemd/` (quadlets) and
-  `~/.config/systemd/user/` (targets), then `daemon-reload`.
+- **Units**: copied, file by file, into `~/.config/containers/systemd/` (quadlets) and
+  `~/.config/systemd/user/` (targets), then `daemon-reload`. A symlink into the checkout
+  broke the running stack on a branch switch.
 - **Images**: pre-pulled at install; **no `AutoUpdate=`** — updating means editing the
   pinned tag, re-running `install.sh`, and restarting the unit (golden files stay
   reproducible).
+
+### One tree, several machines
+
+The same tree installs on every machine. Two things tell the install apart from one machine
+to the next, and neither is written into a unit or a path:
+
+- **The machine.** `install.sh --host NAME`; without it, the machine's own host name. The
+  gateway config says which machine serves each local model (`http://earth:11434`,
+  `http://neptune:11434`). The install turns its own machine's name into the host gateway and
+  leaves the others as they are, so on earth the rendered file is what it always was. Where
+  a bare name does not reach another machine reliably (a second DNS answers for the same
+  name, say), the machine's own `stack/.env` gives the address: `OLLAMA_URL_EARTH=http://…`.
+- **The role.** `home` is the whole stack: the gateway, the ledger, the chat page, the
+  dashboards. `serving` is ollama and the two targets, nothing else: the containers are
+  stopped and their unit files taken out, so that no boot and no `start terrella.target`
+  brings a second gateway up beside the home's. Their volumes and rendered files stay, which
+  is the way back. The role comes from `--role`, else from `TERRELLA_ROLE=` in the machine's
+  `stack/.env` (how a machine remembers that it stopped being the home), else from its
+  profile, else it is `home`.
+
+A machine may carry a **profile**, `hosts/<name>/`:
+
+| File | What it changes |
+|---|---|
+| `host.conf` | `OLLAMA_USER_UNIT=no` where ollama is a system service the machine's own provisioning owns: `ollama.service` is then neither installed nor enabled. `ROLE=` sets the role the machine has by default. |
+| `prometheus.yml` | Installed in place of `config/prometheus.yml`. |
+| `*.container`, `*.volume`, `*.network` | Installed beside the stack's own when the machine is the home. A name the stack already has is refused. |
+| `terrella-ollama-exporter-<name>.container` | One exporter for another machine's ollama. The install writes its address into `env.d/ollama-exporter-<name>.env`. |
+| `<unit>.d/*.conf` | A drop-in: it changes one unit of the stack on this machine only, and the unit's own file stays as the tree has it. A drop-in for a unit the machine does not get is refused. |
+
+A machine with no profile is installed as earth always was. `hosts/neptune/` is the one
+profile today: no user unit for ollama, an exporter for earth's ollama, a Prometheus config
+that labels each machine's exporter with its `node`, and a drop-in for the gateway. The
+existing dashboards add the two machines together; telling them apart on a panel is #103.
+
+The drop-in is there because earth sleeps and games. Packets to a machine that is away are
+dropped, and a connection attempt then waits about two minutes by the kernel's default; the
+gateway makes several. Measured against a machine that was switched off, a request for one
+of earth's models was still waiting after 200 seconds. With the drop-in
+(`Sysctl=net.ipv4.tcp_syn_retries=2` in the gateway's container) an attempt ends after about
+seven seconds and the request fails with a connection error in under a minute. In both
+cases every other model was served throughout.
+
+`install.sh --list-units` prints the unit files a machine gets in a role and changes
+nothing; CI uses it to verify each profile's set as systemd would load it there
+(`scripts/ci/verify-quadlets.sh --host neptune`). Moving the stack from one machine to
+another is its own runbook: [neptune-stack-move.md](../../docs/runbooks/neptune-stack-move.md).
 
 ### Update workflow
 

@@ -1,0 +1,24 @@
+# terrella quadlet stack — Prometheus scrape config for neptune as the stack's
+# home. As ../../config/prometheus.yml, with one ollama exporter for each
+# machine that serves models, told apart by the `node` label. Installed to
+# ~/.config/terrella/prometheus/ by install.sh in place of that file.
+
+global:
+  scrape_interval: 30s
+  evaluation_interval: 30s
+
+scrape_configs:
+  - job_name: litellm_exporter
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["terrella-litellm-exporter:11436"]
+
+  - job_name: ollama_exporter
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["terrella-ollama-exporter:11435"]
+        labels:
+          node: neptune
+      - targets: ["terrella-ollama-exporter-earth:11435"]
+        labels:
+          node: earth
