@@ -49,7 +49,7 @@ earth runs Fedora 44 with a single environment (the WSL dev/services split retir
 
 ### LiteLLM proxy (the routing point)
 
-- Endpoint: `http://localhost:4000` on earth or `http://earth:4000` over Tailscale.
+- Endpoint: `http://neptune:4000` over Tailscale (`http://localhost:4000` on neptune itself, the stack's home since 2026-12-02).
 - OpenAI-compatible — every tool that takes `OPENAI_BASE_URL` + `OPENAI_API_KEY` can be pointed at it.
 - Authoritative routing config source: [`../../stack/observability/litellm/config.yaml`](../../stack/observability/litellm/config.yaml), rendered to `~/.config/terrella/litellm/config.yaml` by `stack/quadlet/install.sh`. Lists all backend models (anthropic/_, gemini/_, openai/_, ollama/_), per-key spend caps, model aliases.
 - Use it when I want a request to **show up in Grafana**. Skip it when I'm using a tool that has its own UI/billing (Copilot, Claude Code).

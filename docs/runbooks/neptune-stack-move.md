@@ -1,13 +1,14 @@
 # Runbook — moving the stack's home from earth to neptune
 
-> **Status: rehearsed, not yet moved** (2026-12-02, #143). Part 1 was run on neptune as it
-> is written here, and what it found is marked **Found**. Parts 2 and 3 have not been run:
-> correct them the same way from what the move finds.
+> **Status: moved on 2026-12-02** (#143). Part 1 was run on neptune as it is written here,
+> and part 2 the same afternoon, between 12:28 and 12:32 local time. What each found is marked
+> **Found**. Of part 3, the call from another machine and the unattended job are done; earth
+> put to sleep and the ledger's backup on its new home are still to do.
 
 The stack's home is the machine that runs the gateway (LiteLLM), the ledger and the chat
-data (Postgres), the chat page (Open WebUI) and the dashboards (Grafana, Prometheus). Today
-that is earth, which sleeps and boots into Windows. neptune is always on, so the home moves
-there and earth stays what it is good at: a fast serving machine
+data (Postgres), the chat page (Open WebUI) and the dashboards (Grafana, Prometheus). Until
+2026-12-02 that was earth, which sleeps and boots into Windows. neptune is always on, so the
+home moved there and earth stays what it is good at: a fast serving machine
 ([ADR-0010](../adr/ADR-0010-neptune-future-primary-node.md)).
 
 | | Before | After |
@@ -225,6 +226,11 @@ diff ~/terrella-move/figures-earth.txt ~/terrella-move/figures-neptune.txt && ec
 
 Do not go on with a difference.
 
+> **Found (2026-12-02):** the two files were identical: 72,300 spend rows, 37 keys, 3 teams,
+> 71 and 44 tables, 22 chats, 1 user, and the same sums to the last digit. From the writers'
+> stop on earth to this comparison took under two minutes: the two dumps are 17 MB and 1 MB
+> compressed, and the chat page's volume, almost 1 GB, is most of the copy.
+
 **5. On neptune: start, and try a key that existed before the move.**
 
 ```bash
@@ -240,6 +246,11 @@ curl -sS http://127.0.0.1:4000/key/info -H "Authorization: Bearer $KEY" \
 The alias, the spend and the budget are the ones the key had on earth. Then the three calls
 of the rehearsal with that key, the dashboards, and `ollama_up` for both machines.
 
+> **Found (2026-12-02):** the key kept its alias, spend and budget, and the chat page came up
+> at once with no restart, its database being there this time. The existing key belonged to
+> a team that may use cloud models only, so the gateway refused its two local calls, as it
+> should: make those two with a throwaway key from the master key, as the rehearsal does.
+
 **6. Move the tailnet ports, then repoint the clients.** Only now can anything outside
 neptune reach the new home.
 
@@ -252,6 +263,10 @@ tailscale serve --bg --tcp 3000 tcp://127.0.0.1:3000     # Grafana
 tailscale serve --bg --tcp 8080 tcp://127.0.0.1:8080     # the chat page
 tailscale serve status
 ```
+
+> **Found (2026-12-02):** both `off` commands were accepted and left earth with "No serve
+> config". The gateway answered on neptune's tailnet name 3 minutes 40 seconds after the
+> writers were stopped on earth.
 
 Everything that said `earth:4000` now says `neptune:4000`: `OPENAI_BASE_URL` on the other
 machines, the Continue config (`stack/scripts/sync-continue-config.sh` takes the base URL),
@@ -281,8 +296,11 @@ terrella-inference.target`), and now frees the card without taking the gateway d
 
 ## Part 3 — after the move
 
-- A call from another machine through `neptune:4000`, and its row in the ledger.
-- A scheduled job, started by whatever starts them, runs to its end.
+- A call from another machine through `neptune:4000`, and its row in the ledger. *Done
+  2026-12-02, from earth.*
+- A scheduled job, started by whatever starts them, runs to its end. *Done 2026-12-02: an
+  unattended job on earth called the gateway on neptune from its container, and its cost is
+  in the moved ledger.*
 - **earth asleep.** Suspend earth and ask for a `local/` role: the request fails with a
   connection error in under a minute, and `claude-haiku` and `neptune/llama3.2:3b` answer
   meanwhile. `ollama_up{node="earth"}` reads 0 in Grafana. Wake earth: the role answers again

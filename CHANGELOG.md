@@ -189,6 +189,14 @@ exempts chores — see [docs/project-management.md](docs/project-management.md))
 
 ### Changed
 
+- **The reference deployment's home is neptune** (#145) — the move of #143 was made on
+  2026-12-02, and the pages that sent a reader to earth for the gateway now name neptune:
+  [machines.md](deploy/earth/machines.md) (what each machine runs, and the tailnet setup),
+  [cross-machine-access.md](docs/operations/cross-machine-access.md),
+  [tools.md](docs/reference/tools.md) and the jupiter setup page. The
+  [runbook](docs/runbooks/neptune-stack-move.md) says what the move found: the two machines'
+  figures agreed to the last digit, nothing answered for under four minutes, and a key from
+  a cloud-only team cannot make the runbook's local calls.
 - **ollama has a memory ceiling** (#138) — `stack/quadlet/ollama.service` sets `MemoryHigh=12G`,
   `MemoryMax=16G` and `MemorySwapMax=0`. The unit's cgroup is charged for the page cache of every
   model file ollama reads, and on 2026-11-27 it reached 33 GB. earth ran out of memory, zram

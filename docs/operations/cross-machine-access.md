@@ -42,20 +42,24 @@ sudo tailscale up --ssh
 
 The first run prints a login URL. Open it in a browser and approve the device.
 
-### Step 3 — on earth, expose ollama and LiteLLM to the tailnet
+### Step 3 — expose LiteLLM and ollama to the tailnet
 
-The containers' published ports bind to `127.0.0.1` only (quadlet units), so `tailscale serve`
-is their remote path:
+The stack's home is neptune since 2026-12-02
+([neptune-stack-move.md](../runbooks/neptune-stack-move.md)). The containers' published ports
+bind to `127.0.0.1` only (quadlet units), so on the home `tailscale serve` is their remote
+path:
 
 ```bash
+# on neptune
 tailscale serve --bg --tcp 4000  tcp://127.0.0.1:4000    # LiteLLM
 tailscale serve --bg --tcp 3000  tcp://127.0.0.1:3000    # Grafana (optional)
+tailscale serve --bg --tcp 8080  tcp://127.0.0.1:8080    # the chat page (optional)
 tailscale serve status
 ```
 
 > `tailscale serve` exposes the port **only** on the tailnet, not on the public internet. No firewall holes are opened.
 
-ollama is the exception. It listens on `0.0.0.0:11434`, because containers reach the host only
+ollama, on earth, is the exception. It listens on `0.0.0.0:11434`, because containers reach the host only
 on its LAN address (`host.containers.internal`), never on loopback. The LAN is closed by the
 `terrella-lan` firewalld zone, and `tailscale0` sits in the `trusted` zone, so the tailnet
 reaches ollama directly. **Do not add a `tailscale serve` entry for 11434.** Its listener
@@ -91,7 +95,7 @@ Add these to `~/.bashrc` in the WSL distro so they persist:
 export OLLAMA_HOST=http://earth:11434
 
 # LiteLLM (preferred — calls show up in Grafana):
-export OPENAI_BASE_URL=http://earth:4000
+export OPENAI_BASE_URL=http://neptune:4000
 export OPENAI_API_KEY=<my-virtual-key-from-litellm-config.yaml>
 ```
 
@@ -100,7 +104,7 @@ Then run any tool that respects those env vars — OpenCode, scripts, etc. — a
 ```bash
 # Quick smoke test from jupiter WSL:
 curl -s http://earth:11434/api/tags | head
-curl -s http://earth:4000/health/liveness
+curl -s http://neptune:4000/health/liveness
 ```
 
 > **Jupiter note:** Claude Code and GitHub Copilot use their own auth (subscription-based) and do **not** route through LiteLLM — those calls won't appear in Grafana. Use LiteLLM for scripts and OpenCode.
@@ -110,14 +114,14 @@ curl -s http://earth:4000/health/liveness
 ```bash
 # Add to ~/.zshrc:
 export OLLAMA_HOST=http://earth:11434
-export OPENAI_BASE_URL=http://earth:4000
+export OPENAI_BASE_URL=http://neptune:4000
 export OPENAI_API_KEY=<my-virtual-key-from-litellm-config.yaml>
 ```
 
 ```bash
 # Quick smoke test from Mac mini:
 curl -s http://earth:11434/api/tags | head
-curl -s http://earth:4000/health/liveness
+curl -s http://neptune:4000/health/liveness
 ```
 
 ## ACLs
@@ -126,11 +130,11 @@ The default Tailscale ACL is "all my devices can reach all my devices" — fine 
 
 ## Tradeoffs
 
-| | Direct paid services | Tailscale → earth |
+| | Direct paid services | Tailscale → the stack |
 |---|---|---|
 | Latency | low (provider's edge) | one extra hop |
 | Cost | ticks the meter | free (uses your hardware) |
-| Privacy | data leaves your network | stays on earth |
+| Privacy | data leaves your network | stays on your machines |
 | Works offline | only with cached responses | no — needs tailnet |
 
 Rule of thumb: if it's a quick local-quality task, prefer Tailscale. If it's a hard problem you'd pay for anyway when at the desk, just hit the cloud directly.
