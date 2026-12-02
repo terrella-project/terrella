@@ -66,11 +66,20 @@
   (Open WebUI PWA for luna). **Not** for 11434: ollama listens on `0.0.0.0` and `tailscale0` is
   trusted, so the tailnet already reaches it, and a serve entry would take the port whenever
   ollama restarts (#134).
+  **Found (2026-12-02):** from neptune the bare name `earth` did not always mean the tailnet.
+  Two resolvers answer for it there, the tailnet's and the LAN's, and the LAN's record was
+  an address earth no longer holds: of five requests by name, two went there and failed. A
+  machine that reaches another by name over the tailnet gives the full tailnet name in its
+  own `stack/.env` (`OLLAMA_URL_EARTH=`), which only one resolver answers.
 
 ## Register in the stack
 
 - Add `hosts.neptune` to `terrella.yaml`; render with `terrella provision --host neptune`
   (schema/CLI work — do not start before it is needed).
+  **Done by hand first (2026-12-02, #143):** `stack/quadlet/install.sh --host neptune`
+  installs the stack there from the profile in `stack/quadlet/hosts/neptune/`. That profile
+  is what `hosts.neptune` will have to say. Making neptune the stack's home is
+  [neptune-stack-move.md](neptune-stack-move.md).
 - Add neptune deployments to the LiteLLM config (per-node `api_base`; see the routing
   convention in [routing.md](../reference/routing.md)).
   **Done for a first route (2026-11-27):** `neptune/llama3.2:3b`, a small model on the CPU,

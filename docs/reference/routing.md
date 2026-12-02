@@ -32,6 +32,14 @@ role is served by earth. neptune, up without its GPUs, serves one pinned name,
 `neptune/llama3.2:3b`, to prove the route (#99). The convention reserves the shape for when
 roles can fail over between the two.
 
+The gateway config says which machine serves each of these: every local entry's `api_base`
+names its machine (`http://earth:11434`, `http://neptune:11434`), and the install turns the
+name of the machine the gateway runs on into that machine's own ollama
+([stack/quadlet](../../stack/quadlet/README.md#one-tree-several-machines)). So the same
+config is right wherever the gateway lives. Once it lives on neptune, a `local/` role is
+answered by earth over the tailnet, and is away whenever earth sleeps or games: the request
+fails with a connection error and every other model goes on being served.
+
 - **`local/<role>`** — a routed *role*: `local/fim`, `local/general`, `local/reason`,
   `local/code`, `local/embed`, `local/agent`. Clients and automation use these by default;
   the gateway decides which model serves each role (chosen from measurements, see

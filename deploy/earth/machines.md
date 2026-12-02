@@ -80,7 +80,7 @@ Expected: list of models from [local-models.md](../../docs/reference/local-model
   [ADR-0005](../../docs/adr/ADR-0005-multi-node-interfaces-no-a2a.md); what exists is the
   static second backend that
   [ADR-0010](../../docs/adr/ADR-0010-neptune-future-primary-node.md) allows before it.
-- **OS:** Fedora 44 Server.
+- **OS:** Fedora 45 Server, on encrypted drives.
 - **Hostname:** `neptune`
 - **Hardware:** ASRock X399 Professional Gaming
   - CPU: AMD Ryzen Threadripper 2970WX — 24 cores / 48 threads
@@ -97,6 +97,11 @@ Expected: list of models from [local-models.md](../../docs/reference/local-model
 - **In the gateway:** one pinned name, `neptune/llama3.2:3b`: a 3B model on the CPU, about
   12 tokens/s. It proves the route from the gateway on earth to a second node. No `local/`
   group points at neptune yet.
+- **As the stack's home:** the tree installs there as it does on earth
+  (`stack/quadlet/hosts/neptune/`: no user unit for ollama, an exporter for earth's ollama).
+  Until the move is made, the gateway, the ledger, the chat page and the dashboards are on
+  earth. The move, its rehearsal and the way back are in
+  [neptune-stack-move.md](../../docs/runbooks/neptune-stack-move.md).
 - **First GPU baseline (2026-08-19):** `llama3.3:70b` (q4) across two MI100s capped at 200 W
   each, 8k context: 14.5 tokens/s decode and 683 tokens/s prompt processing, junction
   temperatures 56–69 °C. Prompt processing is the number ADR-0010 asks for before neptune is
