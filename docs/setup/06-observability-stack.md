@@ -35,6 +35,7 @@ All secrets live in `stack/.env` (gitignored, `chmod 600`). Never commit this fi
 | `POSTGRES_USER` | Postgres login user (fixed: `litellm`) |
 | `POSTGRES_PASSWORD` | Postgres password — randomly generated |
 | `POSTGRES_DB` | Postgres database name (fixed: `litellm`) |
+| `OPENWEBUI_DB` | Open WebUI's Postgres database name (fixed: `openwebui`) |
 | `LITELLM_MASTER_KEY` | LiteLLM admin key. Used to sign in to `/ui` and create virtual keys. Never share this. |
 | `LITELLM_SALT_KEY` | LiteLLM encryption salt for stored secrets — randomly generated |
 | `GRAFANA_ADMIN_PASSWORD` | Grafana `admin` account password — randomly generated |
@@ -96,7 +97,7 @@ If you want the LiteLLM exporter to report `litellm_model_routes`, create a read
 
 ```text
 stack/
-├── docker-compose.yml                 # all services (open-webui + litellm + postgres + prometheus + grafana)
+├── docker-compose.yml                 # every service: open-webui, postgres, litellm, litellm-exporter, github-mcp, ollama-exporter, prometheus, grafana
 ├── .env.example                       # template; copy to .env (or run generate-env.sh)
 ├── .gitignore
 ├── README.md
@@ -106,17 +107,22 @@ stack/
 ├── scripts/
 │   ├── generate-env.sh                # one-time: write .env with random secrets
 │   ├── init-billing-table.sh          # one-time: create monthly_costs
+│   ├── init-benchmark-table.sh        # one-time: create benchmark_results
 │   ├── log-billing.sh                 # interactive: insert a monthly subscription cost row
 │   ├── smoke.sh                       # probe LiteLLM end-to-end
 │   ├── list-models.sh                 # diff configured models vs live provider APIs
+│   ├── provider-models.py             # helper for list-models.sh
 │   ├── update-litellm-config.sh       # refresh managed model catalogs in LiteLLM config
 │   ├── update-ollama-models.sh        # re-pull installed ollama models + anything in models.list
-│   └── sync-continue-config.sh        # regenerate Continue.dev chat-tier from LiteLLM
+│   ├── sync-continue-config.sh        # regenerate Continue.dev chat-tier from LiteLLM
+│   ├── benchmark-models.py            # benchmark the models behind LiteLLM
+│   └── eval-local-models.py           # evaluate local models per gateway role
 ├── sql/
+│   ├── benchmark_results.sql          # DDL for benchmark results
 │   └── monthly_costs.sql              # DDL for manual subscription table
 └── observability/                     # config files mounted into containers
     ├── litellm/
-    │   └── config.yaml                # model list, virtual keys, routing rules
+    │   └── config.yaml                # model list, routing rules
     ├── prometheus/
     │   └── prometheus.yml
     └── grafana/
@@ -125,14 +131,14 @@ stack/
             └── dashboards/dashboards.yml
 ```
 
-The authoritative routing table — which model alias maps to which provider, which keys exist, per-key spend caps — lives in [`../../stack/observability/litellm/config.yaml`](../../stack/observability/litellm/config.yaml). The alias entries are hand-edited; the per-provider catalog blocks inside that file are managed by `./scripts/update-litellm-config.sh`.
+The authoritative routing table — which model alias maps to which provider — lives in [`../../stack/observability/litellm/config.yaml`](../../stack/observability/litellm/config.yaml). The alias entries are hand-edited; the per-provider catalog blocks inside that file are managed by `./scripts/update-litellm-config.sh`.
 Prometheus stores its TSDB in a named Docker volume (`prometheus-data`) rather than under `stack/data/`.
 
 ## 6.6 Verify end-to-end
 
 ```bash
 cd ~/src/terrella/stack
-./scripts/smoke.sh
+./scripts/smoke.sh <virtual-key>   # or set LITELLM_KEY
 ```
 
 The script sends a tiny chat to ollama **via LiteLLM**. Then open Grafana → "AI Stack Overview" and confirm the call appears in the recent-calls panel.
@@ -186,10 +192,10 @@ This inserts a row into Postgres's `monthly_costs` table. The Grafana "Total spe
 ## ✅ Verification
 
 ```bash
-docker compose ps                                 # all five containers "running"
+docker compose ps                                 # every container "running"
 curl -s http://localhost:4000/health/liveness      # → {"status":"healthy"}
 curl -sI http://localhost:8080 | head -1          # → HTTP/1.1 200 OK
-./scripts/smoke.sh                                 # ends with "OK"
+./scripts/smoke.sh <virtual-key>                   # ends with "OK"
 ```
 
 Setup complete! 🎉 Move on to:

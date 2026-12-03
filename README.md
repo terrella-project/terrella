@@ -30,7 +30,7 @@ The whole guide lives under `docs/` and is structured for someone building this 
 |---|---|
 | [docs/01-overview.md](docs/01-overview.md) | Architecture, glossary, and what's in the repo. **Start here.** |
 | [docs/setup/](docs/setup/) | Six-phase installation guide (Windows host → WSL → ollama → Open WebUI → Aider → observability stack). |
-| [docs/reference/](docs/reference/) | Look-up docs: machines, installed models, subscriptions, per-tool inventory, and the **model-routing decision table**. |
+| [docs/reference/](docs/reference/) | Look-up docs: installed models, per-tool inventory, and the **model-routing decision table** (machines and subscriptions live in [deploy/earth/](deploy/earth/)). |
 | [docs/operations/](docs/operations/) | Day-2: cross-machine (Tailscale) access, backups, gaming toggle, model benchmarking, monthly billing entry, troubleshooting. |
 
 ## Repo contents
@@ -39,7 +39,7 @@ The whole guide lives under `docs/` and is structured for someone building this 
 |---|---|
 | [`docs/`](docs/) | All documentation. |
 | [`provision/`](provision/) | Machine provisioner (`provision.sh`), model manager (`sync-models.sh`), and the model catalog (`models.list`). Run them independently. |
-| [`stack/`](stack/) | docker-compose project: all runtime services — **Open WebUI + LiteLLM + Postgres + Prometheus + Grafana**. Config files mounted into containers live under [`stack/observability/`](stack/observability/). |
+| [`stack/`](stack/) | docker-compose project: all runtime services — **Open WebUI + LiteLLM + Postgres + Prometheus + Grafana**, with the LiteLLM and ollama metrics exporters and the GitHub MCP server. Config files mounted into containers live under [`stack/observability/`](stack/observability/). |
 | [`terrella/`](terrella/) | The `terrella` CLI (Python: typer + pydantic + jinja2), growing through [M1](ROADMAP.md#phases). Tests in [`tests/`](tests/). |
 | [`install.sh`](install.sh) | Bootstrap for the CLI: installs [uv](https://docs.astral.sh/uv/) if it is missing, then `uv tool install terrella`. |
 

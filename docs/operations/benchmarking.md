@@ -76,7 +76,7 @@ Total samples: 36  (4 model(s) OK, 0 failed)
 | **Tok/s p50** | Median output token generation throughput. The primary hardware performance metric — higher is faster. |
 | **Lat p50 / p95** | Median and 95th-percentile total request latency (first byte to last token). |
 | **Hist p50 / Hist t/s** | 30-day historical baseline from `LiteLLM_SpendLogs`. Lets you see if the controlled benchmark matches real-traffic patterns. |
-| **VRAM** | GPU memory increase after the first inference of this model. Reflects how much VRAM the model occupies when loaded. |
+| **VRAM** | GPU memory increase from before the model's run to after it (all prompts and runs); when memory did not rise, the total in use after the run. Reflects how much VRAM the model occupies when loaded. |
 
 ### What to look for
 
@@ -171,7 +171,7 @@ The benchmark script runs on the same machine that serves LiteLLM and Ollama. Th
 
 ## Historical data from LiteLLM
 
-The `Hist p50` and `Hist t/s` columns come from `LiteLLM_SpendLogs` in Postgres (last 30 days, models with ≥ 3 calls). They require the `DATABASE_URL` environment variable to be set — which it is if you run the script from the `stack/` directory with the `.env` loaded — and the `psycopg2` Python package.
+The `Hist p50` and `Hist t/s` columns come from `LiteLLM_SpendLogs` in Postgres (last 30 days, models with ≥ 3 calls). They require the `DATABASE_URL` environment variable to be set — `stack/.env` does not set it, so export it yourself as in the prerequisites above — and the `psycopg2` Python package.
 
 If either is missing the columns are simply omitted. Install psycopg2 once if you want them:
 

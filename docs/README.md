@@ -9,7 +9,7 @@ If you're new, read it in this order:
    path ([runbooks/fedora-provisioning.md](runbooks/fedora-provisioning.md) +
    [stack/quadlet/](../stack/quadlet/)); the numbered WSL guide remains for the supported
    Windows/WSL platform (ADR-0004).
-3. **[Reference](reference/README.md)** — the "look it up" docs: machines, models, subscriptions, tools, and the model-routing decision table.
+3. **[Reference](reference/README.md)** — the "look it up" docs: models, tools, and the model-routing decision table (machines and subscriptions live in [deploy/earth/](../deploy/earth/)).
 4. **[Operations](operations/README.md)** — day-2 stuff: cross-machine access, backups, maintenance, troubleshooting, monthly billing entry.
 
 ## How to use this documentation

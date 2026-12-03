@@ -36,12 +36,12 @@ sudo systemctl restart ollama
 
 ## 3.3 Pull the baseline models
 
-The list of models to pull is checked into the repo at [`provision/models.list`](../../provision/models.list). The provisioner reads this file; you can also pull them by hand:
+The list of models to pull is checked into the repo at [`provision/models.list`](../../provision/models.list). `provision/sync-models.sh` reads this file; you can also pull them by hand:
 
 ```bash
 cd ~/src/terrella
-# Either run the provisioner (idempotent) ...
-bash provision/provision.sh
+# Either run the model sync (idempotent) ...
+bash provision/sync-models.sh
 # ... or pull only the model section:
 awk '!/^[[:space:]]*(#|$)/ {print $1}' provision/models.list \
   | xargs -n1 ollama pull

@@ -26,10 +26,10 @@ cd ~/src/terrella/stack
 ./scripts/generate-env.sh        # first time only
 docker compose up -d
 ./scripts/init-billing-table.sh  # first time only
-./scripts/smoke.sh               # verify
+./scripts/smoke.sh <virtual-key> # verify (make the key in the LiteLLM UI, /ui on port 4000)
 ```
 
-URLs (all bound to `127.0.0.1`):
+URLs (Postgres and Prometheus are bound to `127.0.0.1`; LiteLLM, Grafana and Open WebUI run on host networking and listen on every interface):
 
 - LiteLLM API: <http://localhost:4000>
 - LiteLLM admin: <http://localhost:4000/ui>

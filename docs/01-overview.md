@@ -56,13 +56,13 @@ Use it when you want to **chat in a browser** — quick questions, comparing mod
 
 ### LiteLLM + observability — the API proxy + dashboard
 
-Four containers in the same compose project:
+In the same compose project as Open WebUI (which also runs the `litellm-exporter`, `ollama-exporter` and `github-mcp` containers):
 
 | Container | Job |
 |---|---|
 | **LiteLLM** | OpenAI-compatible HTTP proxy. Any tool that knows "OpenAI's API" can be pointed at it; LiteLLM forwards the call to Anthropic, Gemini, OpenAI, **or** ollama based on the model name in the request. |
 | **Postgres** | Stores LiteLLM's per-call cost log + a `monthly_costs` table for flat-rate subscription bills. |
-| **Prometheus** | Scrapes LiteLLM's `/metrics` endpoint. |
+| **Prometheus** | Scrapes the LiteLLM exporter (`:11436`) and the ollama exporter (`:11435`). |
 | **Grafana** | Dashboards. The "AI Stack Overview" combines per-call costs from LiteLLM with the manually-entered subscription rows so all spend shows up in one place. |
 
 Use it when an **API client** (a script, a CI agent, an editor plugin like Continue.dev, or OpenCode) needs an AI endpoint **and** you want the call to show up in your spend dashboard.
@@ -81,7 +81,7 @@ Use it when an **API client** (a script, a CI agent, an editor plugin like Conti
 | **ollama** | A local LLM server. Listens on `:11434`, exposes an OpenAI-compatible API, manages model files in `~/.ollama`. |
 | **Open WebUI** | A self-hosted chat UI that connects to ollama (and optionally cloud providers). |
 | **LiteLLM** | An OpenAI-compatible proxy that routes calls to many providers and logs cost per call. |
-| **Tailscale** | A zero-config VPN built on WireGuard. Lets jupiter / Mac mini reach `earth-ai` from anywhere as if on the same LAN. |
+| **Tailscale** | A zero-config VPN built on WireGuard. Lets jupiter / Mac mini reach `earth` from anywhere as if on the same LAN. |
 | **Aider** | A terminal-based coding assistant that talks to any OpenAI-compatible model (we point it at ollama). |
 | **Quota / subscription** | "Quota" = pay-per-token API (Anthropic / Gemini API). "Subscription" = flat-rate (Copilot Team, Claude Code Pro). |
 
@@ -91,7 +91,7 @@ Use it when an **API client** (a script, a CI agent, an editor plugin like Conti
 |---|---|
 | [`README.md`](../README.md) | Top-level summary and pointers into `docs/`. |
 | [`provision/`](../provision/) | One-shot installer (`provision.sh`) and the editable list of baseline ollama models (`models.list`). |
-| [`stack/`](../stack/) | docker-compose project: all runtime services — **Open WebUI + LiteLLM + Postgres + Prometheus + Grafana**. Config files mounted into containers live under [`stack/observability/`](../stack/observability/). |
+| [`stack/`](../stack/) | docker-compose project: all runtime services — **Open WebUI + LiteLLM + Postgres + Prometheus + Grafana**, with the LiteLLM and ollama metrics exporters and the GitHub MCP server. Config files mounted into containers live under [`stack/observability/`](../stack/observability/). |
 | [`terrella/`](../terrella/) | The `terrella` CLI package, built through M1 to replace `provision/` and `stack/` ([ROADMAP.md](../ROADMAP.md)). Tests in [`tests/`](../tests/); [`install.sh`](../install.sh) bootstraps it with uv. |
 | [`docs/`](.) | This documentation tree. |
 

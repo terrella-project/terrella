@@ -310,3 +310,12 @@ exempts chores — see [docs/project-management.md](docs/project-management.md))
 - **`firewall.sh`: reload before activating the new zone** — `--new-zone` only writes
   permanent config, so binding the interface and `--set-default-zone` failed with
   `INVALID_ZONE: terrella-lan` on first run (#10 follow-up).
+- Docs that had fallen behind the code, each checked against it (a docs-drift pass):
+  `smoke.sh` is shown with the virtual key it requires; the `monthly_costs` schema is the one in
+  `stack/sql/` (a `DATE` month, and a second entry for a month overwrites the first); models are
+  pulled by `provision/sync-models.sh`, not by the provisioner; virtual keys and spend caps are
+  made in the LiteLLM UI and are not in `config.yaml`; Prometheus scrapes the two exporters;
+  the restored-volume fix is linked where it is written down; SSH from the LAN is named as a
+  third way in; the compose stack's listen addresses, the benchmark's VRAM column, the
+  full-stack page's file tree and the two reference indexes say what is there. The Continue
+  example drops two models the gateway does not serve.
