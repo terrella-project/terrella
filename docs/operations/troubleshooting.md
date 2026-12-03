@@ -130,7 +130,7 @@ anything else (it relabels the source).
 ## Restored volume: service crashes with "readonly database" / permission errors
 
 The tarball's `./` entry can overwrite the volume root's owner on `podman volume import`.
-Fix per the migration runbook:
+Fix:
 
 ```bash
 podman unshare chown <container-uid>:0 ~/.local/share/containers/storage/volumes/<volume>/_data
@@ -161,7 +161,7 @@ systemctl --user restart terrella-litellm.service
 
 ```bash
 cd ~/src/terrella/stack
-./scripts/smoke.sh
+./scripts/smoke.sh <virtual-key>   # or set LITELLM_KEY
 ```
 
 If it errors, work through these in order:
@@ -180,7 +180,7 @@ If it errors, work through these in order:
    it fails, check `POSTGRES_PASSWORD` matches between `stack/.env` and
    `~/.config/terrella/env.d/grafana.env` (re-run `install.sh` after `.env` changes).
 2. **Time range too narrow** — top-right corner; switch to "Last 30 days".
-3. **No calls have been made yet** — run `./scripts/smoke.sh` and refresh.
+3. **No calls have been made yet** — run `./scripts/smoke.sh <virtual-key>` and refresh.
 
 ## Stack didn't start after reboot
 

@@ -66,7 +66,7 @@ systemctl --user start terrella-openwebui.service
 > `import` replaces the volume contents (exact restore, not a merge). If the restored
 > service fails with permission errors, the tarball's `./` entry may have overwritten the
 > volume root's owner — see the fix in
-> [runbooks/fedora-migration.md](../runbooks/fedora-migration.md) (`podman unshare chown`).
+> [troubleshooting.md](troubleshooting.md#restored-volume-service-crashes-with-readonly-database--permission-errors) (`podman unshare chown`).
 
 ---
 
@@ -150,7 +150,7 @@ cd ~/src/terrella
 ./stack/scripts/update-ollama-models.sh --installed-only   # skip models.list; only re-pull existing
 ```
 
-`./stack/scripts/list-models.sh ollama` shows current sizes and any locally-installed models not in `litellm/config.yaml`.
+`./stack/scripts/list-models.sh ollama` shows the installed models by name and any locally-installed models not in `litellm/config.yaml`.
 
 ---
 

@@ -93,7 +93,7 @@ A login URL will be printed — open it and approve.
 
 ```bash
 tailscale status
-# Should show earth-ai and this machine in the list
+# Should show earth and this machine in the list
 ```
 
 ## 7.5 Point tools at earth's AI services
@@ -102,23 +102,23 @@ Add to `~/.bashrc` in WSL so these persist across sessions:
 
 ```bash
 # Reach earth's ollama over Tailscale
-export OLLAMA_HOST=http://earth-ai:11434
+export OLLAMA_HOST=http://earth:11434
 
 # Reach earth's LiteLLM proxy over Tailscale (preferred — calls show up in Grafana)
 export OPENAI_BASE_URL=http://neptune:4000
-export OPENAI_API_KEY=<my-virtual-key-from-litellm-config.yaml>
+export OPENAI_API_KEY=<my-virtual-key-from-the-litellm-ui>
 ```
 
 ```bash
 source ~/.bashrc
 ```
 
-Get your LiteLLM virtual key from [`stack/observability/litellm/config.yaml`](../../stack/observability/litellm/config.yaml) on earth.
+Create your LiteLLM virtual key in the gateway's admin UI (`/ui` on port 4000, signed in with `LITELLM_MASTER_KEY`).
 
 **Smoke test:**
 
 ```bash
-curl -s http://earth-ai:11434/api/tags | jq '.models[].name'
+curl -s http://earth:11434/api/tags | jq '.models[].name'
 curl -s http://neptune:4000/health/liveness
 ```
 
@@ -223,8 +223,8 @@ Optional flags:
 | Check | Command | Expected |
 |---|---|---|
 | WSL is Ubuntu 24.04 | `lsb_release -d` | `Ubuntu 24.04` |
-| Tailscale connected | `tailscale status` | earth-ai listed, `online` |
-| earth ollama reachable | `curl -s http://earth-ai:11434/api/tags \| jq '.models[].name'` | list of model names |
+| Tailscale connected | `tailscale status` | earth listed, `online` |
+| earth ollama reachable | `curl -s http://earth:11434/api/tags \| jq '.models[].name'` | list of model names |
 | LiteLLM reachable (on neptune) | `curl -s http://neptune:4000/health/liveness` | `{"status":"OK"}` |
 | gh authenticated | `gh auth status` | logged in |
 | Claude Code installed | `claude --version` | version string |
@@ -235,4 +235,4 @@ Optional flags:
 - **No Docker needed on jupiter.** The observability stack runs on earth. Jupiter only needs the tools above.
 - **Copilot and Claude Code are subscription-based** and do not route through LiteLLM — those calls won't appear in Grafana. Use LiteLLM for scripts, OpenCode, and any tooling where you control the base URL.
 - **Model routing from jupiter** follows the same heuristics as earth — see [reference/routing.md](../reference/routing.md). The only difference is that all ollama traffic goes over Tailscale rather than localhost.
-- **Tailscale must be running on Windows** (not just in WSL) for the MagicDNS names (`earth-ai`) to resolve from WSL. If `earth-ai` doesn't resolve, open the Windows Tailscale tray icon and confirm it shows "Connected".
+- **Tailscale must be running on Windows** (not just in WSL) for the MagicDNS names (`earth`, `neptune`) to resolve from WSL. If one doesn't resolve, open the Windows Tailscale tray icon and confirm it shows "Connected".

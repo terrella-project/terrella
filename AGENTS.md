@@ -9,13 +9,13 @@ This is a personal AI workstation repo evolving into an installable tool (`terre
 | `ROADMAP.md` | Phases M0–M7, vision, sequencing and transition policy |
 | `docs/` | All documentation — the canonical source of truth for the setup |
 | `docs/adr/` | Architecture Decision Records |
-| `docs/reference/` | Look-up docs: machines, models, subscriptions, tools, routing |
+| `docs/reference/` | Look-up docs: models, tools, routing (machines and subscriptions are in `deploy/earth/`) |
 | `docs/setup/` | Numbered installation guide (01–07; WSL-era, migrating in M0) |
 | `docs/operations/` | Day-2 ops: cross-machine access, maintenance, billing, troubleshooting |
 | `docs/runbooks/` | Operator runbooks (GitHub project setup, rename migration, …) |
 | `deploy/earth/` | The reference deployment overlay (machines, subscriptions, billing) — deployment-specific docs, not tool docs |
 | `provision/` | `provision.sh` one-shot installer + `models.list` (legacy; absorbed by CLI in M1) |
-| `stack/` | docker-compose: all services — Open WebUI, LiteLLM, Postgres, Prometheus, Grafana (legacy; quadlets in M0) |
+| `stack/` | docker-compose: all services — Open WebUI, LiteLLM, Postgres, Prometheus, Grafana, the LiteLLM and ollama metrics exporters and the GitHub MCP server (legacy; quadlets in M0) |
 | `stack/observability/` | config files for LiteLLM, Prometheus, and Grafana (mounted read-only) |
 | `terrella/` | The `terrella` CLI package (typer + pydantic + jinja2); `terrella/cli/` holds the commands. The version is written only in `terrella/__init__.py` |
 | `tests/` | pytest suite for the package and `install.sh` (`uv run pytest`) |
@@ -39,11 +39,13 @@ The project is **terrella** (formerly earth-ai; [ADR-0008](docs/adr/ADR-0008-pro
 These remaining `earth`/`earth-ai` names are **live infrastructure, not leftovers** — never rename them in docs or config:
 
 - **`Earth-AI`** — the legacy WSL distro on the earth PC.
-- **`earth-ai`** in URLs like `http://earth-ai:11434` — the Tailscale MagicDNS hostname.
 - **`name: earth-ai`** in `stack/docker-compose.yml` — prefixes the live data volumes; renaming it orphans running Postgres/Grafana data (see the comment in that file).
 - **`earth`**, **`jupiter`**, Mac mini — machine hostnames.
 
 All of these retire with the M0 migration, deliberately.
+
+One has already gone: the tailnet hostname `earth-ai`. The Fedora install joined the tailnet as
+`earth`, so a URL like `http://earth-ai:11434` is a leftover; write `http://earth:11434`.
 
 ## Doc conventions
 

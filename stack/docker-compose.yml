@@ -1,7 +1,9 @@
-# Terrella services — Open WebUI + LiteLLM proxy + Postgres + Prometheus + Grafana.
+# Terrella services — Open WebUI + LiteLLM proxy + Postgres + Prometheus + Grafana,
+# with the LiteLLM and ollama metrics exporters and the GitHub MCP server.
 # Intended host: Earth-AI WSL on machine `earth`.
 # Ollama runs outside this stack (Phase 3), on the host's WSL distro.
-# All Postgres/Grafana ports bind to 127.0.0.1 — cross-machine access is via Tailscale.
+# Postgres and Prometheus bind to 127.0.0.1; Open WebUI, LiteLLM and Grafana run on host
+# networking and listen on every interface — cross-machine access is via Tailscale.
 
 # Do NOT rename this project: it prefixes the live named volumes
 # (earth-ai_open-webui, earth-ai_prometheus-data, Postgres/Grafana data).

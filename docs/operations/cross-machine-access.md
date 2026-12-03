@@ -83,8 +83,8 @@ Nothing terrella-related is reachable from the local network (#10):
 - Host ollama binds `0.0.0.0:11434` (containers must reach it via the host-gateway), so
   firewalld must **not** allow 11434 from the LAN. Note Fedora Workstation's default zone
   opens `1025-65535/tcp+udp` — the terrella zone configuration closes that range.
-- Access paths are exactly two: the local console, and the tailnet (`tailscale serve` +
-  Tailscale SSH).
+- Access paths are three: the local console, the tailnet (`tailscale serve` +
+  Tailscale SSH), and SSH from the LAN (the `terrella-lan` zone keeps the `ssh` service).
 
 ## Using it from jupiter (Windows laptop, WSL)
 
@@ -96,7 +96,7 @@ export OLLAMA_HOST=http://earth:11434
 
 # LiteLLM (preferred — calls show up in Grafana):
 export OPENAI_BASE_URL=http://neptune:4000
-export OPENAI_API_KEY=<my-virtual-key-from-litellm-config.yaml>
+export OPENAI_API_KEY=<my-virtual-key-from-the-litellm-ui>
 ```
 
 Then run any tool that respects those env vars — OpenCode, scripts, etc. — and they'll behave the same as on earth.
@@ -115,7 +115,7 @@ curl -s http://neptune:4000/health/liveness
 # Add to ~/.zshrc:
 export OLLAMA_HOST=http://earth:11434
 export OPENAI_BASE_URL=http://neptune:4000
-export OPENAI_API_KEY=<my-virtual-key-from-litellm-config.yaml>
+export OPENAI_API_KEY=<my-virtual-key-from-the-litellm-ui>
 ```
 
 ```bash
