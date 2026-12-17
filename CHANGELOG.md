@@ -11,6 +11,13 @@ exempts chores — see [docs/project-management.md](docs/project-management.md))
 
 ### Added
 
+- A GitLab pipeline (`.gitlab-ci.yml`) ahead of development moving to the maintainer's
+  GitLab: `ci.yml`'s jobs under the same names (ruff, pytest on every Python the classifiers
+  name, shellcheck, actionlint, markdownlint, lychee offline, gitleaks, the quadlet check in
+  Fedora's podman and systemd) and REUSE; in merge requests the title and changelog rules;
+  on a weekly schedule the external links. Tools pinned by version and SHA-256 or digest;
+  the quadlet check's Fedora image is built once per runner. Releases and Scorecard stay on
+  GitHub.
 - **One tree that installs on earth or on neptune as the stack's home** (#143) — the first
   step of moving the gateway, the ledger, the chat page and the dashboards to the machine
   that is always on (ADR-0010, now accepted). The gateway config names each local model by
