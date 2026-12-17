@@ -64,5 +64,11 @@ single `ci` check passes only when every job does. `verify-quadlets.sh` needs po
 systemd (CI uses a Fedora container); `--self-test` shows it rejects bad units. External links
 are checked weekly by [`links.yml`](.github/workflows/links.yml), not on PRs.
 
+**Where the checks run.** The same checks run in two places: the GitHub workflows above, and
+[`.gitlab-ci.yml`](.gitlab-ci.yml) on the maintainer's GitLab, where day-to-day development is
+moving. The GitLab pipeline runs `ci.yml`'s jobs under the same names, REUSE, and in merge requests
+the title and changelog rules; its weekly schedule checks the external links. Releases (PyPI through
+trusted publishing) and Scorecard stay on GitHub.
+
 The version is written in one place, `terrella/__init__.py`; `pyproject.toml` reads it at
 build time.

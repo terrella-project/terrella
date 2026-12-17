@@ -1,0 +1,195 @@
+# CI on the maintainer's GitLab (gitlab.jomkz.com), on its runner machines: Ubuntu 24.04 VMs, the
+# shell executor, rootless podman and passwordless sudo, one job at a time per machine (the default
+# pool; no job names a runner tag). The jobs are .github/workflows/ci.yml's, by the same names, and
+# reuse.yml's:
+#
+#   ruff        ruff check and ruff format --check
+#   pytest      the tests and uv build, once per Python pyproject.toml's classifiers name
+#   shellcheck  every tracked shell script, with a pinned shellcheck
+#   actionlint  the GitHub workflows (they still run there: releases, Scorecard), with that shellcheck
+#   markdown    markdownlint-cli2 (.markdownlint.jsonc, .markdownlint-cli2.jsonc)
+#   links       lychee --offline: links between the repo's own files and their #anchors
+#   gitleaks    the whole history and the tree
+#   quadlet     the stack's units through Fedora's podman and systemd, as the machines load them
+#   reuse       REUSE compliance (REUSE.toml)
+#
+# And: in merge request pipelines, the framework's two rules (a Conventional title, a CHANGELOG.md
+# entry unless the merge request carries no-changelog), as pr-title-lint.yml and changelog-check.yml
+# did; on a weekly schedule, lychee over the external links too, as links.yml did.
+#
+# What stays on GitHub: release.yml (PyPI through trusted publishing, which trusts GitHub's OIDC
+# identity) and scorecard.yml (OpenSSF Scorecard reads GitHub's repository). GitHub's main is
+# pushed at each release (docs/runbooks/release.md).
+#
+# Tools: uv is fetched once per machine, pinned and checked against its SHA-256; the Python tools
+# come through uv at pinned versions, gitleaks and lychee as release archives checked by SHA-256,
+# markdownlint and Fedora as images pinned by digest. The quadlet job's Fedora with podman and
+# systemd is built once per machine and kept, so dnf does not download it at every run.
+
+include:
+  - project: mkzsystems/pm-framework
+    ref: main
+    file: ci/policy.yml
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+    - if: $CI_PIPELINE_SOURCE == "web"
+    - if: $CI_PIPELINE_SOURCE == "api"
+
+variables:
+  UV_VERSION: "0.13.9"
+  UV_SHA256: "a7fbaff2b9a271d85c1bdb540941090fd1ce011797b4abeb48e4dcd39c2471d5"
+  UV_PYTHON: "3.12"
+  SHELLCHECK_PY: "shellcheck-py==0.11.0.1"
+  ACTIONLINT_PY: "actionlint-py==1.7.12.25"
+  # reuse-action v6.0.0 runs the fsfe/reuse:6 image, which is reuse 6.3.0 (2026-10-30).
+  REUSE_VERSION: "6.3.0"
+  GITLEAKS_VERSION: "8.30.1"
+  # sha256 of gitleaks_8.30.1_linux_x64.tar.gz, from the release's checksums file.
+  GITLEAKS_SHA256: "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
+  # ci.yml's lycheeVersion; lychee-x86_64-unknown-linux-gnu.tar.gz.
+  LYCHEE_VERSION: "0.24.2"
+  LYCHEE_SHA256: "1f4e0ef7f6554a6ed33dd7ac144fb2e1bbed98598e7af973042fc5cd43951c9a"
+  # markdownlint-cli2 0.24.2, what markdownlint-cli2-action v25.1.0 runs.
+  MARKDOWNLINT_IMAGE: "docker.io/davidanson/markdownlint-cli2:v0.24.2@sha256:a61f8c7bb69b952dfa92c6697a953a3373c6982fb92300d9880d85cfcacd4883"
+  FEDORA_IMAGE: "registry.fedoraproject.org/fedora:44@sha256:aba5a404af21d03be18af10a706d40aebfb16a3cc21694f65e1909352f473016"
+
+# Every job but the external link check runs on merge requests and main; that one, on the schedule
+# (or a pipeline run with LINKS=external) only.
+.checks:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
+    - when: on_success
+
+.uv:
+  before_script:
+    - |
+      d="$HOME/.local/uv/$UV_VERSION"
+      if [ ! -x "$d/uv" ]; then
+        t="$(mktemp)"
+        curl -fsSLo "$t" "https://github.com/astral-sh/uv/releases/download/${UV_VERSION}/uv-x86_64-unknown-linux-gnu.tar.gz"
+        echo "$UV_SHA256  $t" | sha256sum -c -
+        mkdir -p "$d" && tar -xzf "$t" -C "$d" --strip-components=1 && rm -f "$t"
+      fi
+      export PATH="$d:$PATH"
+    - uv --version
+
+.lychee:
+  before_script:
+    - |
+      d="$HOME/.local/lychee/$LYCHEE_VERSION"
+      if [ ! -x "$d/lychee" ]; then
+        t="$(mktemp)"
+        curl -fsSLo "$t" "https://github.com/lycheeverse/lychee/releases/download/lychee-v${LYCHEE_VERSION}/lychee-x86_64-unknown-linux-gnu.tar.gz"
+        echo "$LYCHEE_SHA256  $t" | sha256sum -c -
+        mkdir -p "$d" && tar -xzf "$t" -C "$d" --strip-components=1 && rm -f "$t"
+      fi
+      export PATH="$d:$PATH"
+    - lychee --version
+
+ruff:
+  extends: [.checks, .uv]
+  script:
+    - uv run --locked ruff check
+    - uv run --locked ruff format --check
+
+pytest:
+  extends: [.checks, .uv]
+  parallel:
+    matrix:
+      # Every version pyproject.toml's classifiers name (ci.yml's matrix).
+      - UV_PYTHON: ["3.12", "3.13", "3.14", "3.15"]
+  script:
+    - uv run --locked pytest -ra
+    - uv build
+
+shellcheck:
+  extends: [.checks, .uv]
+  script:
+    - |
+      mapfile -t scripts < <(git ls-files '*.sh')
+      sc=(uvx --from "$SHELLCHECK_PY" shellcheck)
+      echo "checking ${#scripts[@]} scripts with $("${sc[@]}" --version | sed -n 2p)"
+      "${sc[@]}" --format=gcc "${scripts[@]}"
+
+actionlint:
+  extends: [.checks, .uv]
+  script:
+    - uv tool install "$SHELLCHECK_PY"
+    - uv tool install "$ACTIONLINT_PY"
+    - |
+      bin="$(uv tool dir --bin)"
+      "$bin/actionlint" -color -shellcheck "$bin/shellcheck"
+
+markdown:
+  extends: [.checks]
+  script:
+    - podman run --rm -v "$CI_PROJECT_DIR:/workdir:ro" "$MARKDOWNLINT_IMAGE"
+
+links:
+  extends: [.checks, .lychee]
+  script:
+    - lychee --offline --no-progress .
+
+gitleaks:
+  extends: [.checks]
+  variables:
+    GIT_DEPTH: 0 # the history scan needs every commit
+  script:
+    - |
+      d="$HOME/.local/gitleaks/$GITLEAKS_VERSION"
+      if [ ! -x "$d/gitleaks" ]; then
+        t="$(mktemp)"
+        curl --proto '=https' --tlsv1.2 -fsSLo "$t" \
+          "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+        echo "$GITLEAKS_SHA256  $t" | sha256sum -c -
+        mkdir -p "$d" && tar -xzf "$t" -C "$d" gitleaks && rm -f "$t"
+      fi
+    - '"$HOME/.local/gitleaks/$GITLEAKS_VERSION/gitleaks" git --no-banner --redact --verbose .'
+    - '"$HOME/.local/gitleaks/$GITLEAKS_VERSION/gitleaks" dir --no-banner --redact --verbose .'
+
+# Fedora is the platform the units run on (ADR-0002, ADR-0004): its podman generates them and its
+# systemd verifies them, in a container. The image with podman and systemd installed is built once
+# per machine, named after the base's digest, and kept: dnf downloads it again only when the pin
+# moves.
+quadlet:
+  extends: [.checks]
+  script:
+    - |
+      digest="${FEDORA_IMAGE##*sha256:}"
+      tag="localhost/terrella-quadlet-ci:${digest:0:16}"
+      if ! podman image exists "$tag"; then
+        printf 'FROM %s\nRUN dnf -y -q install podman systemd git-core && dnf clean all\n' "$FEDORA_IMAGE" |
+          podman build -t "$tag" -f - .
+      fi
+      run() { podman run --rm -v "$CI_PROJECT_DIR:/src:Z" -w /src "$tag" "$@"; }
+      run sh -c 'podman --version; systemd-analyze --version | head -1'
+      # Proves the checker rejects bad units, each for its own reason, before its "OK" on the
+      # real ones is trusted.
+      run scripts/ci/verify-quadlets.sh --self-test
+      run scripts/ci/verify-quadlets.sh stack/quadlet
+      # A machine with a profile gets units of its own and leaves some of the stack's out: its set
+      # is verified as a whole, as it is installed there.
+      for profile in stack/quadlet/hosts/*/; do
+        run scripts/ci/verify-quadlets.sh --host "$(basename "$profile")"
+      done
+
+reuse:
+  extends: [.checks, .uv]
+  script:
+    - uvx "reuse==$REUSE_VERSION" lint
+
+# links.yml's weekly pass: the external links too (lychee.toml). A pipeline schedule on the project
+# runs it, or a pipeline run with LINKS=external; a website that is down fails this, never a merge
+# request.
+links-external:
+  extends: [.lychee]
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+    - if: $LINKS == "external"
+  script:
+    - lychee --no-progress .
