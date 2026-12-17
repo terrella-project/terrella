@@ -259,6 +259,8 @@ exempts chores — see [docs/project-management.md](docs/project-management.md))
 
 ### Removed
 
+- Dependabot's configuration, ahead of development moving to the maintainer's GitLab,
+  where Renovate opens the dependency updates. ADR-0009 records it in an amendment.
 - **The 2025 local models and their aliases** (#29) — `qwen2.5-coder:1.5b`, `gemma2:9b` and
   `deepseek-r1:14b` leave `provision/models.list`, and the gateway no longer serves the `deepseek`,
   `gemma2`, `qwen2.5-coder`, `qwen2.5-coder-15b` and `nomic-embed` aliases. Nothing had called
