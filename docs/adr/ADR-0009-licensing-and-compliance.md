@@ -37,3 +37,11 @@ the legal layer, and the PyPI stub published at the rename needs license metadat
 - Contributions are accepted under Apache-2.0 inbound=outbound (stated in
   [CONTRIBUTING.md](../../CONTRIBUTING.md)); if DCO is adopted later it changes contributor
   workflow, hence the explicit deferral record here.
+
+## Amendment (2026-12-17): dependency updates by Renovate
+
+Day-to-day development moved to the maintainer's GitLab, where Renovate opens the dependency
+updates as merge requests (the `uv` lock, the workflow actions, still pinned to commit SHAs);
+Dependabot's configuration is removed. The rest of the supply-chain baseline stands: OpenSSF
+Scorecard and the releases through PyPI Trusted Publishing keep running on GitHub, which is
+pushed to at each release.
